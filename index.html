@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考研数学二 · 思维导图 + 公式检索</title>
+<style>
+:root{
+  --bg:#0a0f1e;--bg2:#121828;--bg3:#1a2340;--text:#e2e8f0;--text2:#94a3b8;
+  --blue:#38bdf8;--purple:#a78bfa;--red:#f87171;--green:#4ade80;--gold:#fbbf24;
+  --orange:#fb923c;--cyan:#22d3ee;--pink:#f472b6;
+  --sidebar-w:240px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Top Nav ── */
+.top-nav{position:fixed;top:0;left:0;right:0;z-index:200;background:var(--bg2);border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;padding:0 20px;height:52px;gap:4px}
+.top-nav .brand{font-weight:800;font-size:.95rem;margin-right:16px;white-space:nowrap;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.top-nav button{padding:10px 18px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-size:.82rem;border-radius:8px 8px 0 0;transition:all .2s;font-weight:500;font-family:inherit;position:relative}
+.top-nav button:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.top-nav button.active{color:#fff;font-weight:700}
+.top-nav button.active::after{content:'';position:absolute;bottom:0;left:4px;right:4px;height:2.5px;background:var(--blue);border-radius:3px 3px 0 0}
+
+/* ── View Container ── */
+.view{display:none;margin-top:52px;min-height:calc(100vh - 52px)}
+.view.active{display:flex;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════ MIND MAP VIEW ═══════ */
+.mindmap-view{flex-direction:column;align-items:center;padding:10px 20px}
+.mindmap-view h2{font-size:1.3rem;margin:12px 0 4px;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.mindmap-view .mm-subtitle{color:var(--text2);font-size:.78rem;margin-bottom:8px}
+.mm-container{position:relative;width:100%;max-width:1100px}
+.mm-container svg{width:100%;height:auto;cursor:default}
+.mm-container svg .node-rect{transition:all .2s;cursor:pointer}
+.mm-container svg .node-rect:hover{filter:brightness(1.3)}
+.mm-container svg text{pointer-events:none;user-select:none;font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif}
+.mm-legend{display:flex;gap:24px;margin-top:10px;font-size:.78rem;color:var(--text2)}
+.mm-legend span{display:flex;align-items:center;gap:6px}
+.mm-legend .dot{width:10px;height:10px;border-radius:3px}
+
+/* ═══════ FORMULA SEARCH VIEW ═══════ */
+.formula-view{flex-direction:column;padding:20px 32px}
+.formula-view .search-header{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.formula-view .search-input{flex:1;min-width:280px;padding:12px 18px;border-radius:25px;border:2px solid var(--bg3);background:var(--bg2);color:var(--text);font-size:.9rem;outline:none;transition:border .2s;font-family:inherit}
+.formula-view .search-input:focus{border-color:var(--blue)}
+.formula-view .search-input::placeholder{color:var(--text2)}
+.filter-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filter-chip{padding:5px 14px;border-radius:16px;border:1.5px solid var(--bg3);background:transparent;color:var(--text2);cursor:pointer;font-size:.75rem;transition:all .15s;font-family:inherit;white-space:nowrap}
+.filter-chip:hover,.filter-chip.active{border-color:var(--blue);color:var(--blue);background:rgba(56,189,248,.08)}
+.filter-chip.active{font-weight:700}
+.results-count{font-size:.78rem;color:var(--text2);margin-bottom:12px}
+.formula-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.formula-item{background:var(--bg2);border-radius:10px;padding:14px 16px;border:1px solid rgba(255,255,255,.04);transition:all .2s}
+.formula-item:hover{border-color:rgba(129,140,248,.2)}
+.formula-item .fi-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.formula-item .fi-name{font-weight:700;font-size:.85rem;color:var(--text)}
+.formula-item .fi-chapter{font-size:.68rem;color:var(--purple);background:rgba(167,139,250,.1);padding:2px 8px;border-radius:8px}
+.formula-item .fi-formula{padding:8px 0;font-size:.92rem;color:var(--gold);text-align:center;overflow-x:auto}
+.formula-item .fi-note{font-size:.72rem;color:var(--text2);margin-top:4px}
+.no-results{text-align:center;padding:40px;color:var(--text2)}
+
+/* ═══════ CHAPTER VIEW ═══════ */
+.chapter-view{padding:0}
+.chapter-view .sidebar{width:var(--sidebar-w);background:var(--bg2);position:fixed;top:52px;left:0;height:calc(100vh - 52px);overflow-y:auto;z-index:100;border-right:1px solid rgba(255,255,255,.05);padding:10px 0;display:flex;flex-direction:column}
+.chapter-view .sidebar-section{padding:12px 16px 4px;font-size:.68rem;text-transform:uppercase;color:var(--text2);letter-spacing:1.5px;font-weight:700}
+.chapter-view .sidebar-nav{display:flex;flex-direction:column;padding:0 8px}
+.chapter-view .sidebar-nav a{display:flex;align-items:center;gap:8px;padding:7px 12px;color:var(--text2);text-decoration:none;border-radius:7px;font-size:.78rem;transition:all .15s}
+.chapter-view .sidebar-nav a:hover{background:var(--bg3);color:var(--text)}
+.chapter-view .sidebar-nav a.active{background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(167,139,250,.12));color:var(--blue);font-weight:600}
+.chapter-view .sidebar-nav a .dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.5;flex-shrink:0}
+.chapter-view .main{margin-left:var(--sidebar-w);flex:1;padding:20px 32px 40px;max-width:calc(100vw - var(--sidebar-w))}
+.chapter-panel{display:none}
+.chapter-panel.active{display:block;animation:fadeIn .3s ease}
+
+/* ── Cards ── */
+.card{background:var(--bg2);border-radius:12px;padding:18px 22px;margin-bottom:14px;border:1px solid rgba(255,255,255,.04)}
+.card h3{font-size:1rem;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.card p,.card li{line-height:1.8;color:var(--text2);font-size:.86rem}
+.card ul,.card ol{padding-left:18px;margin:5px 0}
+.card li{margin:3px 0}
+.formula-card{background:linear-gradient(135deg,rgba(56,189,248,.05),rgba(167,139,250,.05));border:1px solid rgba(129,140,248,.12)}
+.key-card{background:linear-gradient(135deg,rgba(251,191,36,.07),rgba(248,113,113,.03));border:1px solid rgba(251,191,36,.2)}
+.type-card{background:linear-gradient(135deg,rgba(45,212,191,.05),rgba(56,189,248,.03));border:1px solid rgba(45,212,191,.15)}
+.master-card{background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(248,113,113,.04));border:1px solid rgba(167,139,250,.2)}
+.warn{background:rgba(248,113,113,.06);border-left:3px solid var(--red);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:.82rem}
+.tip{background:rgba(74,222,128,.06);border-left:3px solid var(--green);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:.82rem}
+.tag{display:inline-block;padding:2px 9px;border-radius:9px;font-size:.68rem;font-weight:600;margin:0 1px}
+.tag-r{background:rgba(248,113,113,.2);color:var(--red)}.tag-y{background:rgba(251,191,36,.2);color:var(--gold)}.tag-g{background:rgba(74,222,128,.15);color:var(--green)}.tag-b{background:rgba(56,189,248,.15);color:var(--blue)}.tag-p{background:rgba(167,139,250,.15);color:var(--purple)}
+
+/* ── Formula Rendering ── */
+.eq{display:block;text-align:center;padding:10px 0;margin:6px 0;font-family:'Cambria Math','Latin Modern Math','Georgia','Times New Roman',serif;font-size:1.05rem;color:var(--text);letter-spacing:.02em;line-height:2;overflow-x:auto}
+.eq-inline{font-family:'Cambria Math','Latin Modern Math','Georgia','Times New Roman',serif;font-size:.95rem;color:var(--text)}
+.fx{display:inline-block;vertical-align:middle;text-align:center}
+.fx-num{display:block;border-bottom:1.2px solid var(--text);padding:0 4px 2px;line-height:1.1}
+.fx-den{display:block;padding:2px 4px 0;line-height:1.1}
+.sq{display:inline-block;vertical-align:middle;border-top:1.2px solid var(--text);padding:1px 4px 0;margin:0 1px}
+.big-paren{font-size:1.3em;line-height:1;vertical-align:middle}
+.mx{border-left:2px solid var(--text);border-right:2px solid var(--text);display:inline-block;padding:3px 6px;vertical-align:middle;border-radius:3px}
+.mx-row{display:block;text-align:center;white-space:nowrap;padding:1px 0}
+.mx-cell{display:inline-block;min-width:2em;text-align:center;padding:0 4px}
+.op-int{font-size:1.3em;vertical-align:middle}
+
+/* ── Collapsible ── */
+.collapsible{background:var(--bg3);border:none;color:var(--text);padding:9px 14px;width:100%;text-align:left;border-radius:7px;cursor:pointer;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;transition:background .2s;margin:5px 0;font-family:inherit}
+.collapsible:hover{background:#213050}
+.collapsible::after{content:'+';font-size:1rem;font-weight:700;transition:transform .25s}
+.collapsible.open::after{content:'−'}
+.collapse-content{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.collapse-content.open{max-height:8000px}
+.collapse-inner{background:rgba(0,0,0,.1);border-radius:8px;padding:14px;margin:4px 0 10px;font-size:.82rem}
+
+/* ── Tables ── */
+.data-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.82rem}
+.data-table th{background:var(--bg3);padding:9px 12px;text-align:left;font-weight:600;color:var(--blue)}
+.data-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2)}
+.data-table tr:hover td{background:rgba(255,255,255,.01)}
+
+/* ── Quiz ── */
+.quiz-block{background:var(--bg2);border-radius:12px;padding:18px;margin:14px 0;border:1px solid rgba(255,255,255,.04)}
+.quiz-block h4{font-size:.9rem;margin-bottom:10px}
+.quiz-q{margin-bottom:10px;padding:10px;background:rgba(0,0,0,.12);border-radius:8px}
+.quiz-q .q-text{font-weight:600;margin-bottom:6px;font-size:.82rem}
+.quiz-opts{display:flex;flex-wrap:wrap;gap:5px}
+.quiz-opt{padding:5px 12px;background:var(--bg3);border:2px solid transparent;border-radius:14px;cursor:pointer;font-size:.78rem;transition:all .15s;color:var(--text);user-select:none}
+.quiz-opt:hover{border-color:var(--blue)}
+.quiz-opt.correct{border-color:var(--green)!important;background:rgba(74,222,128,.12)!important;pointer-events:none}
+.quiz-opt.wrong{border-color:var(--red)!important;background:rgba(248,113,113,.12)!important;pointer-events:none}
+.quiz-feedback{display:none;padding:8px;border-radius:6px;margin-top:6px;font-size:.78rem}
+.quiz-feedback.show{display:block}
+.quiz-feedback.ok{background:rgba(74,222,128,.06);color:var(--green)}
+.quiz-feedback.no{background:rgba(248,113,113,.06);color:var(--red)}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:8px}
+@media(max-width:768px){
+  .chapter-view .sidebar{width:100%;height:auto;position:relative;top:auto;padding:6px}
+  .chapter-view .sidebar-nav{flex-direction:row;flex-wrap:wrap}
+  .chapter-view .sidebar-nav a{font-size:.7rem;padding:5px 8px}
+  .chapter-view .main{margin-left:0;padding:10px;max-width:100%}
+  .formula-grid{grid-template-columns:1fr}
+  .top-nav{padding:0 8px}.top-nav button{padding:8px 10px;font-size:.7rem}
+}
+@media print{.top-nav,.sidebar{display:none}.chapter-view .main{margin-left:0}}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ TOP NAVIGATION ═══════════ -->
+<nav class="top-nav">
+  <span class="brand">考研数学二 · 学习助手</span>
+  <button class="active" data-view="mindmap">思维导图</button>
+  <button data-view="formula">公式检索</button>
+  <button data-view="chapters">章节学习</button>
+</nav>
+
+<!-- ═══════════ VIEW 1: MIND MAP ═══════════ -->
+<div class="view mindmap-view active" id="view-mindmap">
+  <h2>考研数学二 · 知识体系思维导图</h2>
+  <p class="mm-subtitle">点击任意节点跳转到对应章节 | 高等数学(蓝) + 线性代数(紫)</p>
+  <div class="mm-container" id="mmContainer">
+    <svg viewBox="0 0 1200 780" id="mmSvg"></svg>
+  </div>
+  <div class="mm-legend">
+    <span><span class="dot" style="background:var(--blue)"></span> 高等数学 (5章)</span>
+    <span><span class="dot" style="background:var(--purple)"></span> 线性代数 (6章)</span>
+    <span><span class="dot" style="background:var(--gold)"></span> 核心考点</span>
+  </div>
+</div>
+
+<!-- ═══════════ VIEW 2: FORMULA SEARCH ═══════════ -->
+<div class="view formula-view" id="view-formula">
+  <div class="search-header">
+    <input type="text" class="search-input" id="searchInput" placeholder="搜索公式... 例如：极限、导数、积分、矩阵、特征值...">
+  </div>
+  <div class="filter-chips" id="filterChips"></div>
+  <div class="results-count" id="resultsCount"></div>
+  <div class="formula-grid" id="formulaGrid"></div>
+</div>
+
+<!-- ═══════════ VIEW 3: CHAPTER VIEW ═══════════ -->
+<div class="view chapter-view" id="view-chapters">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main" id="mainContent"></main>
+</div>
+
+<!-- ═══════════ CHAPTER TEMPLATES ═══════════ -->
+<script id="tpl-math-ch1" type="text/html">
+<div class="card key-card"><h3>考情 · 名师指路</h3><p>选填高频考点：极限计算、无穷小比较、间断点判断、渐近线。<strong>极限计算是所有大题基础</strong>。<span class="tag tag-r">必考</span> <span class="tag tag-y">~15%</span></p>
+<div class="tip"><strong>张宇：</strong>"极限题三把斧——等价无穷小化简、洛必达、泰勒展开。优先顺序：等价替换 > 泰勒 > 洛必达。"</div></div>
+<div class="card formula-card"><h3>1.1 极限计算三大方法</h3>
+<p><strong>等价无穷小</strong>（x→0）：sinx~x，tanx~x，arcsinx~x，arctanx~x，ln(1+x)~x，e<sup>x</sup>−1~x，1−cosx~x²/2，(1+x)<sup>α</sup>−1~αx</p>
+<p><strong>两个重要极限：</strong>lim<sub>x→0</sub>sinx/x=1，lim<sub>x→∞</sub>(1+1/x)<sup>x</sup>=e</p>
+<p><strong>泰勒公式</strong>（x→0）：e<sup>x</sup>=1+x+x²/2!+x³/3!+o(x³)；sinx=x−x³/3!+x⁵/5!+o(x⁵)</p>
+<p>cosx=1−x²/2!+x⁴/4!+o(x⁴)；ln(1+x)=x−x²/2+x³/3+o(x³)</p>
+<div class="warn"><strong>易错：</strong>洛必达不是万能！0·∞型要先化为0/0或∞/∞；∞−∞型要先通分；1<sup>∞</sup>型要取对数。</div></div>
+<div class="card type-card"><h3>题型：函数极限计算</h3>
+<button class="collapsible">例1：lim<sub>x→0</sub>(sinx−x)/x³</button><div class="collapse-content"><div class="collapse-inner"><p>泰勒：sinx=x−x³/6+o(x³) → 原式 = lim(−x³/6)/x³ = <strong>−1/6</strong></p></div></div>
+<button class="collapsible">例2：lim<sub>x→∞</sub>(1+1/x)<sup>x</sup></button><div class="collapse-content"><div class="collapse-inner"><p>= <strong>e</strong>（第二个重要极限，直接背）</p></div></div></div>
+<div class="card type-card"><h3>题型：间断点分类与渐近线</h3>
+<div class="warn"><strong>间断点：</strong>第一类（左右极限均存在）：可去/跳跃；第二类：无穷/振荡。<br><strong>渐近线三步：</strong>水平lim<sub>x→∞</sub>f(x)=A→y=A；垂直lim<sub>x→a</sub>f(x)=∞→x=a；斜k=lim f/x, b=lim[f−kx]</div></div>
+</script>
+
+<script id="tpl-math-ch2" type="text/html">
+<div class="card key-card"><h3>考情 · 名师指路</h3><p>数二<strong>最重要章节</strong>（一元微分学）。中值定理证明题是区分度所在。<span class="tag tag-r">大题必考</span> <span class="tag tag-y">~20%</span></p>
+<div class="tip"><strong>张宇：</strong>"数二冲高分三大块之首：一元微分学应用。构造辅助函数要刻意练习——每个真题的辅助函数都自己构造一遍。"</div></div>
+<div class="card formula-card"><h3>2.1 导数公式 + 参数方程求导</h3>
+<p>(sinx)'=cosx，(cosx)'=−sinx，(tanx)'=sec²x，(arcsinx)'=1/√<span class="sq">1−x²</span>，(arctanx)'=1/(1+x²)，(lnx)'=1/x，(e<sup>x</sup>)'=e<sup>x</sup></p>
+<div class="warn"><strong>参数方程求导（数二必考）：</strong>x=x(t),y=y(t) → dy/dx=y'/x'；d²y/dx²=(y''x'−y'x'')/(x')³。注意：分子是 t 的导数，不是对 x 的导数！</div></div>
+<div class="card formula-card"><h3>2.2 微分中值定理 <span class="tag tag-r">证明题核心</span></h3>
+<ul><li><strong>罗尔：</strong>f(a)=f(b)→∃ξ使f'(ξ)=0</li><li><strong>拉格朗日：</strong>f(b)−f(a)=f'(ξ)(b−a)</li><li><strong>柯西：</strong>[f(b)−f(a)]/[g(b)−g(a)]=f'(ξ)/g'(ξ)</li></ul>
+<div class="tip"><strong>辅助函数构造法（张宇推荐）：</strong>对 f'(ξ)+P(ξ)f(ξ)=0 型，辅助函数 F(x)=f(x)e<sup>∫Pdx</sup>，则 F'(ξ)=0 → 用罗尔定理。</div></div>
+<div class="card type-card"><h3>题型：不等式证明</h3>
+<button class="collapsible">证明 x>0 时 ln(1+x)<x</button><div class="collapse-content"><div class="collapse-inner"><p>令f(x)=x−ln(1+x)，f'(x)=1−1/(1+x)=x/(1+x)>0(x>0)，f(0)=0，增→f>0</p></div></div></div>
+<div class="card"><h3>单调性·极值·凹凸性·拐点</h3>
+<table class="data-table"><tr><th>内容</th><th>判别条件</th><th>结论</th></tr>
+<tr><td>单调性</td><td>f'>0 / f'<0</td><td>增 / 减</td></tr>
+<tr><td>极值</td><td>f'(x₀)=0且f'变号</td><td>左正右负→极大</td></tr>
+<tr><td>凹凸性</td><td>f''>0 / f''<0</td><td>凹 / 凸</td></tr>
+<tr><td>拐点</td><td>f''(x₀)=0且f''变号</td><td>凹凸分界点</td></tr></table></div>
+</script>
+
+<script id="tpl-math-ch3" type="text/html">
+<div class="card key-card"><h3>考情 · 名师指路</h3><p>数二<strong>计算量最大</strong>的章节。<span class="tag tag-r">大题必考</span> <span class="tag tag-y">~20%</span></p>
+<div class="tip"><strong>张宇：</strong>"数二最大隐蔽坑——积分计算失误率高。有思路但算不出来。每天15道纯计算题（'小黑屋'训练），配遗忘曲线回顾。""积分想不通就切区间——区间拆分法是证明积分不等式的核心技巧。"</div></div>
+<div class="card formula-card"><h3>3.1 积分方法</h3>
+<p><strong>换元法：</strong>∫f(φ(x))φ'(x)dx=∫f(u)du</p>
+<p><strong>三角换元：</strong>√<span class="sq">a²−x²</span>→x=asint；√<span class="sq">x²+a²</span>→x=atant</p>
+<p><strong>分部积分：</strong>∫udv=uv−∫vdu，口诀"<strong>反对幂指三</strong>"选u（反三角/对数/幂/指数/三角—越靠前越选作u）</p></div>
+<div class="card formula-card"><h3>3.2 定积分技巧</h3>
+<div class="eq">∫<sub>a</sub><sup>b</sup> f(x)dx = F(b)−F(a)</div>
+<p>对称区间：偶函数→2∫<sub>0</sub><sup>a</sup>；奇函数→0</p>
+<p><strong>华里士公式：</strong>∫<sub>0</sub><sup>π/2</sup>sin<sup>n</sup>xdx：n奇=(n−1)!!/n!!，n偶=(n−1)!!/n!!·π/2</p></div>
+<div class="card"><h3>反常积分敛散性判别 <span class="tag tag-y">常考</span></h3>
+<div class="warn">∫<sub>a</sub><sup>∞</sup>1/x<sup>p</sup>dx：<strong>p>1收敛</strong>，p≤1发散<br>∫<sub>0</sub><sup>a</sup>1/x<sup>p</sup>dx：<strong>p<1收敛</strong>，p≥1发散</div></div>
+<div class="card type-card"><h3>题型：定积分应用 <span class="tag tag-r">大题</span></h3>
+<div class="eq">面积 S = ∫<sub>a</sub><sup>b</sup>|f(x)−g(x)|dx</div>
+<div class="eq">绕x轴体积 V = π∫<sub>a</sub><sup>b</sup>f²(x)dx</div>
+<div class="eq">绕y轴柱壳法 V = 2π∫<sub>a</sub><sup>b</sup>x f(x)dx</div>
+<p>弧长 s = ∫√<span class="sq">1+[f'(x)]²</span>dx</p></div>
+</script>
+
+<script id="tpl-math-ch4" type="text/html">
+<div class="card key-card"><h3>考情</h3><p>数二只考到二重积分，不含三重和线面积分。<span class="tag tag-y">~12%</span></p></div>
+<div class="card formula-card"><h3>4.1 偏导数与全微分</h3>
+<div class="eq">dz = <span class="fx"><span class="fx-num">∂z</span><span class="fx-den">∂x</span></span>dx + <span class="fx"><span class="fx-num">∂z</span><span class="fx-den">∂y</span></span>dy</div>
+<p>链式法则：z=f(u,v), u=u(x,y), v=v(x,y) → ∂z/∂x = f<sub>u</sub>u<sub>x</sub>+f<sub>v</sub>v<sub>x</sub></p>
+<div class="warn"><strong>隐函数求导：</strong>F(x,y,z)=0 → ∂z/∂x=−F<sub>x</sub>/F<sub>z</sub></div></div>
+<div class="card formula-card"><h3>4.2 二元极值</h3><p>A=f<sub>xx</sub>, B=f<sub>xy</sub>, C=f<sub>yy</sub>，判别式 Δ=AC−B²<br>Δ>0且A>0→极小；Δ>0且A<0→极大；Δ<0→无极值；Δ=0→不确定</p></div>
+<div class="card type-card"><h3>题型：二重积分 <span class="tag tag-r">大题</span></h3>
+<div class="eq">极坐标：∬<sub>D</sub>fdxdy = ∫<sub>α</sub><sup>β</sup>dθ∫<sub>r<sub>1</sub></sub><sup>r<sub>2</sub></sup> f(rcosθ,rsinθ) <strong>r</strong> dr</div>
+<div class="tip"><strong>极坐标条件：</strong>被积函数含x²+y²，或区域为圆/扇形/环形。<strong>别忘了多乘一个r！</strong></div></div>
+</script>
+
+<script id="tpl-math-ch5" type="text/html">
+<div class="card key-card"><h3>考情</h3><p>微分方程是独立大题来源之一。<span class="tag tag-r">常考大题</span> <span class="tag tag-y">~10%</span></p>
+<div class="tip"><strong>汤家凤：</strong>"微分方程应用题是数二特色——几何应用（切线斜率）和物理应用（变化率）。先判断方程类型，再套解法。"</div></div>
+<div class="card formula-card"><h3>5.1 一阶方程</h3>
+<p><strong>可分离变量：</strong>dy/dx=f(x)g(y)→∫dy/g(y)=∫f(x)dx</p>
+<p><strong>一阶线性：</strong>y'+P(x)y=Q(x)，通解 y=e<sup>−∫Pdx</sup>[∫Qe<sup>∫Pdx</sup>dx+C]</p></div>
+<div class="card formula-card"><h3>5.2 二阶常系数 <span class="tag tag-r">重点</span></h3>
+<p>y''+py'+qy=0，特征方程 r²+pr+q=0：</p>
+<p>Δ>0（r<sub>1</sub>≠r<sub>2</sub>）：y=C<sub>1</sub>e<sup>r<sub>1</sub>x</sup>+C<sub>2</sub>e<sup>r<sub>2</sub>x</sup><br>
+Δ=0（重根r）：y=(C<sub>1</sub>+C<sub>2</sub>x)e<sup>rx</sup><br>
+Δ<0（α±iβ）：y=e<sup>αx</sup>(C<sub>1</sub>cosβx+C<sub>2</sub>sinβx)</p>
+</div>
+</script>
+
+<script id="tpl-math-ch6" type="text/html">
+<div class="card key-card"><h3>考情 · 李永乐说</h3><p>行列式是线代基础。<span class="tag tag-b">基础</span><span class="tag tag-y">~4%</span></p>
+<div class="tip"><strong>李永乐：</strong>"数字型行列式：逐行相加或把第1行的k倍加到第i行，化三角。抽象型：利用行列式性质恒等变形+特征值乘积。"</div></div>
+<div class="card formula-card"><h3>核心公式与易错</h3><p>|A<sup>T</sup>|=|A|；|AB|=|A||B|；|A<sup>−1</sup>|=1/|A|；|kA|=k<sup>n</sup>|A|</p>
+<div class="warn"><strong>易错：</strong>|A+B|≠|A|+|B|；|kA|=k<sup>n</sup>|A|不是k|A|；代数余子式符号(−1)<sup>i+j</sup>不能忘。</div></div>
+</script>
+
+<script id="tpl-math-ch7" type="text/html">
+<div class="card key-card"><h3>考情</h3><p>矩阵是线代运算核心。求逆、秩、矩阵方程。<span class="tag tag-r">重要</span><span class="tag tag-y">~5%</span></p></div>
+<div class="card formula-card"><h3>核心运算</h3><p>(AB)<sup>T</sup>=B<sup>T</sup>A<sup>T</sup>，(AB)<sup>−1</sup>=B<sup>−1</sup>A<sup>−1</sup></p>
+<p>r(AB)≤min{r(A),r(B)}，r(A+B)≤r(A)+r(B)</p>
+<p>A可逆→r(AB)=r(B)；AB=0→r(A)+r(B)≤n（李永乐：B的列是Ax=0的解）</p></div>
+<div class="card type-card"><h3>求逆矩阵：</h3><p><strong>初等行变换法（推荐）：</strong>(A|E)→(E|A<sup>−1</sup>)<br><strong>伴随矩阵法（低阶）：</strong>A<sup>−1</sup>=A*/|A|</p></div>
+</script>
+
+<script id="tpl-math-ch8" type="text/html">
+<div class="card key-card"><h3>考情</h3><p>线性相关性是概念难点。<span class="tag tag-b">概念</span></p></div>
+<div class="card"><h3>核心结论（李永乐总结）</h3>
+<div class="warn">n个n维向量无关⇔行列式≠0<br>向量个数>维数→必相关<br>部分相关⇒整体相关；整体无关⇒部分无关<br>含零向量→必相关<br>成比例→必相关</div></div>
+</script>
+
+<script id="tpl-math-ch9" type="text/html">
+<div class="card key-card"><h3>考情 · 李永乐说</h3><p>线代<strong>大题最常考</strong>章节。<span class="tag tag-r">大题高发</span><span class="tag tag-y">~5%</span></p>
+<div class="tip"><strong>李永乐：</strong>"方程组求解三步走：写增广矩阵→初等行变换化行最简→确定自由变量求基础解系。非齐次通解=特解+齐次通解。"</div></div>
+<div class="card formula-card"><h3>解的存在性与结构</h3>
+<table class="data-table"><tr><th>条件</th><th>结论</th></tr>
+<tr><td>r(A)<r(A|b)</td><td>无解</td></tr>
+<tr><td>r(A)=r(A|b)=n</td><td>唯一解</td></tr>
+<tr><td>r(A)=r(A|b)<n</td><td>无穷多解（基础解系含n−r(A)个向量）</td></tr></table></div>
+</script>
+
+<script id="tpl-math-ch10" type="text/html">
+<div class="card key-card"><h3>考情 · 李永乐说</h3><p>线代<strong>大题必考</strong>。<span class="tag tag-r">必考</span><span class="tag tag-y">~5%</span></p>
+<div class="tip"><strong>李永乐：</strong>"相似对角化是线代的核心能力。关键在于：n阶矩阵能否对角化，看是否有n个线性无关的特征向量。"</div></div>
+<div class="card formula-card"><h3>特征值 & 对角化</h3>
+<div class="eq">Aα=λα ⇔ |A−λE|=0</div>
+<p>Σλ<sub>i</sub>=tr(A)，Πλ<sub>i</sub>=|A|</p>
+<p>A可对角化⇔有n个线性无关的特征向量⇔每个特征值几何重数=代数重数</p>
+<div class="warn"><strong>实对称矩阵（考的多！）：</strong>必可正交对角化 Q<sup>T</sup>AQ=Λ；不同特征值特征向量正交；相似⇒合同。</div></div>
+</script>
+
+<script id="tpl-math-ch11" type="text/html">
+<div class="card key-card"><h3>考情 · 李永乐说</h3><p>二次型是线代另一大题来源。<span class="tag tag-r">大题</span><span class="tag tag-y">~5%</span></p>
+<div class="tip"><strong>李永乐：</strong>"记住三者的关系：对实对称矩阵，相似⇒合同。化标准型两种方法：配方法（通用）、正交变换法（最常用）。正定判定：特征值全>0 或 顺序主子式全>0。"</div></div>
+<div class="card formula-card"><h3>二次型化标准型</h3>
+<div class="eq">f = x<sup>T</sup>Ax，A为实对称 → f = λ<sub>1</sub>y<sub>1</sub>²+...+λ<sub>n</sub>y<sub>n</sub>²</div>
+<p><strong>正交变换步骤：</strong>①求特征值 ②求特征向量 ③正交化单位化 ④写出变换和标准型</p></div>
+</script>
+
+<!-- ═══════════ FORMULA DATABASE ═══════════ -->
+<script>
+const FORMULA_DB = [
+  // 第1章 函数极限连续
+  {name:'第一个重要极限', formula:'lim<sub>x→0</sub> sinx/x = 1', chapter:1, cat:'极限', note:'x→0时sinx与x是等价无穷小'},
+  {name:'第二个重要极限', formula:'lim<sub>x→∞</sub> (1+1/x)<sup>x</sup> = e', chapter:1, cat:'极限', note:'也可写作 lim<sub>x→0</sub>(1+x)<sup>1/x</sup>=e'},
+  {name:'等价无穷小', formula:'sinx~x, tanx~x, arcsinx~x, ln(1+x)~x, e<sup>x</sup>−1~x, 1−cosx~x²/2', chapter:1, cat:'极限', note:'x→0时成立，替换时注意精度'},
+  {name:'泰勒公式', formula:'e<sup>x</sup>=1+x+x²/2!+x³/3!+o(x³); sinx=x−x³/3!+o(x³); cosx=1−x²/2!+o(x²)', chapter:1, cat:'极限', note:'x→0展开，阶数越高越精确'},
+  {name:'洛必达法则', formula:'lim f/g = lim f\'/g\' (0/0或∞/∞型)', chapter:1, cat:'极限', note:'不是万能！0·∞要化为0/0或∞/∞'},
+  // 第2章 一元微分学
+  {name:'导数定义', formula:'f\'(x₀)=lim<sub>h→0</sub>[f(x₀+h)−f(x₀)]/h', chapter:2, cat:'导数', note:'可导⇔左右导数存在且相等'},
+  {name:'基本导数公式', formula:'(sinx)\'=cosx; (cosx)\'=−sinx; (tanx)\'=sec²x; (e<sup>x</sup>)\'=e<sup>x</sup>; (lnx)\'=1/x', chapter:2, cat:'导数', note:'必须熟记，倒背如流'},
+  {name:'参数方程求导', formula:'dy/dx=y\'/x\'; d²y/dx²=(y\'\'x\'−y\'x\'\')/(x\')³', chapter:2, cat:'导数', note:'数二必考！注意分子对t求导'},
+  {name:'拉格朗日中值定理', formula:'f(b)−f(a)=f\'(ξ)(b−a), ξ∈(a,b)', chapter:2, cat:'中值定理', note:'证明题核心工具'},
+  {name:'罗尔定理', formula:'f(a)=f(b) ⇒ ∃ξ使f\'(ξ)=0', chapter:2, cat:'中值定理', note:'等于零的证明首选罗尔'},
+  {name:'柯西中值定理', formula:'[f(b)−f(a)]/[g(b)−g(a)]=f\'(ξ)/g\'(ξ)', chapter:2, cat:'中值定理', note:'拉格朗日的推广'},
+  {name:'极值判定', formula:'f\'(x₀)=0: f\'\'(x₀)>0→极小; f\'\'(x₀)<0→极大', chapter:2, cat:'应用', note:'二阶导判定更简洁'},
+  // 第3章 一元积分学
+  {name:'分部积分', formula:'∫udv = uv − ∫vdu, 口诀"反对幂指三"选u', chapter:3, cat:'积分', note:'反三角>对数>幂>指数>三角'},
+  {name:'牛顿-莱布尼茨公式', formula:'∫<sub>a</sub><sup>b</sup>f(x)dx = F(b)−F(a)', chapter:3, cat:'积分', note:'定积分计算核心'},
+  {name:'华里士公式', formula:'∫<sub>0</sub><sup>π/2</sup>sin<sup>n</sup>xdx: n奇=(n−1)!!/n!!, n偶=(n−1)!!/n!!·π/2', chapter:3, cat:'积分', note:'定积分快速计算'},
+  {name:'反常积分敛散性', formula:'∫<sub>a</sub><sup>∞</sup>1/x<sup>p</sup>dx: p>1收敛,p≤1发散', chapter:3, cat:'积分', note:'无穷区间和瑕积分分开判断'},
+  {name:'旋转体体积(绕x轴)', formula:'V = π∫<sub>a</sub><sup>b</sup>f²(x)dx', chapter:3, cat:'应用', note:'绕x轴用圆盘法'},
+  {name:'旋转体体积(绕y轴)', formula:'V = 2π∫<sub>a</sub><sup>b</sup>x f(x)dx', chapter:3, cat:'应用', note:'柱壳法，注意x范围'},
+  {name:'平面面积', formula:'S = ∫<sub>a</sub><sup>b</sup>|f(x)−g(x)|dx', chapter:3, cat:'应用', note:'上减下，取绝对值'},
+  // 第4章 多元微积分
+  {name:'全微分', formula:'dz = (∂z/∂x)dx + (∂z/∂y)dy', chapter:4, cat:'偏导数', note:'函数可微⇔偏导存在且连续'},
+  {name:'链式法则', formula:'∂z/∂x = f<sub>u</sub>·u<sub>x</sub> + f<sub>v</sub>·v<sub>x</sub>', chapter:4, cat:'偏导数', note:'画树形图帮助理解'},
+  {name:'隐函数求导', formula:'F(x,y,z)=0 ⇒ ∂z/∂x=−F<sub>x</sub>/F<sub>z</sub>', chapter:4, cat:'偏导数', note:'负号不能忘！'},
+  {name:'二元极值判别', formula:'Δ=AC−B²: Δ>0,A>0极小; Δ>0,A<0极大; Δ<0无极值', chapter:4, cat:'应用', note:'A=fxx, B=fxy, C=fyy'},
+  {name:'二重积分(极坐标)', formula:'∬fdxdy = ∫dθ∫f(rcosθ,rsinθ)·r dr', chapter:4, cat:'积分', note:'别忘了多乘一个r！'},
+  // 第5章 常微分方程
+  {name:'一阶线性通解', formula:'y=e<sup>−∫Pdx</sup>[∫Qe<sup>∫Pdx</sup>dx+C]', chapter:5, cat:'通解公式', note:'y\'+P(x)y=Q(x)的标准解'},
+  {name:'二阶常系数齐次', formula:'r²+pr+q=0: Δ>0→C₁e^{r₁x}+C₂e^{r₂x}; Δ=0→(C₁+C₂x)e^{rx}; Δ<0→e^{αx}(C₁cosβx+C₂sinβx)', chapter:5, cat:'通解公式', note:'特征方程法'},
+  // 第6章 行列式
+  {name:'行列式乘法', formula:'|AB| = |A|·|B|', chapter:6, cat:'性质', note:'可推广到n个矩阵乘积'},
+  {name:'kA的行列式', formula:'|kA| = k<sup>n</sup>|A| (A为n阶方阵)', chapter:6, cat:'易错', note:'不是k|A|！注意指数n'},
+  {name:'伴随矩阵求逆', formula:'A<sup>−1</sup> = A*/|A|', chapter:6, cat:'求逆', note:'二阶矩阵快速求逆'},
+  // 第7章 矩阵
+  {name:'转置性质', formula:'(AB)<sup>T</sup>=B<sup>T</sup>A<sup>T</sup>, (A<sup>T</sup>)<sup>T</sup>=A', chapter:7, cat:'性质', note:'转置顺序反转'},
+  {name:'逆矩阵性质', formula:'(AB)<sup>−1</sup>=B<sup>−1</sup>A<sup>−1</sup>', chapter:7, cat:'性质', note:'逆的顺序也反转'},
+  {name:'秩不等式', formula:'r(AB)≤min{r(A),r(B)}; AB=0⇒r(A)+r(B)≤n', chapter:7, cat:'秩', note:'李永乐：AB=0时B的列是Ax=0的解'},
+  // 第8章 向量
+  {name:'线性相关充要条件', formula:'n个n维向量相关⇔行列式=0; 个数>维数⇒必相关', chapter:8, cat:'判定', note:'秩<向量个数即相关'},
+  {name:'极大无关组', formula:'向量组的秩 = 极大无关组中向量的个数', chapter:8, cat:'概念', note:'等价于矩阵秩'},
+  // 第9章 线性方程组
+  {name:'解的存在性', formula:'r(A)<r(A|b)→无解; r(A)=r(A|b)=n→唯一解; r(A)=r(A|b)<n→无穷多解', chapter:9, cat:'判定', note:'n为未知数个数'},
+  {name:'基础解系', formula:'齐次通解含 n−r(A) 个线性无关向量', chapter:9, cat:'结构', note:'自由变量个数=解空间维数'},
+  // 第10章 特征值特征向量
+  {name:'特征方程', formula:'|A−λE| = 0', chapter:10, cat:'定义', note:'特征值λ=满足|A−λE|=0的值'},
+  {name:'迹与行列式', formula:'Σλ<sub>i</sub>=tr(A)=Σa<sub>ii</sub>; Πλ<sub>i</sub>=|A|', chapter:10, cat:'性质', note:'特征值和=对角线元素和'},
+  {name:'可对角化条件', formula:'A有n个线性无关特征向量⇔每个λ几何重数=代数重数', chapter:10, cat:'对角化', note:'实对称矩阵必可对角化'},
+  {name:'实对称矩阵', formula:'Q<sup>T</sup>AQ=Λ, 不同λ的特征向量正交', chapter:10, cat:'对角化', note:'正交对角化，考得最多！'},
+  // 第11章 二次型
+  {name:'二次型标准型', formula:'f=x<sup>T</sup>Ax → f=λ₁y₁²+λ₂y₂²+...+λ<sub>n</sub>y<sub>n</sub>²', chapter:11, cat:'标准型', note:'正交变换或配方法'},
+  {name:'正定判定', formula:'特征值全>0 ⇔ 顺序主子式全>0 ⇔ 正定', chapter:11, cat:'判定', note:'两种方法等价'},
+  {name:'合同关系', formula:'A合同于B ⇔ 存在可逆C使 C<sup>T</sup>AC=B', chapter:11, cat:'概念', note:'实对称矩阵：相似⇒合同'},
+];
+</script>
+
+<!-- ═══════════ MAIN APPLICATION LOGIC ═══════════ -->
+<script>
+"use strict";
+
+// ── Chapter config ──
+const CH = {
+  chNames: ['函数极限连续','一元微分学','一元积分学','多元微积分','常微分方程','行列式','矩阵','向量','线性方程组','特征值与特征向量','二次型'],
+  chTags: ['高数','高数','高数','高数','高数','线代','线代','线代','线代','线代','线代'],
+  quizAnswers: {m1:1,m2:1,m3:0,m4:0,m5:1,m6:0,m7:1,m8:1,m9:0,m10:1},
+  quizExplanations: {
+    m1:{ok:'[V] 第一个重要极限',no:'[x] lim sinx/x=1'},
+    m2:{ok:'[V] f\'\'>0→极小',no:'[x] f\'\'>0极小'},
+    m3:{ok:'[V] p>1收敛',no:'[x] p>1收敛'},
+    m4:{ok:'[V] 两个不同实根',no:'[x] C1e^x+C2e^{2x}'},
+    m5:{ok:'[V] 5−2=3',no:'[x] n−r=3'},
+    m6:{ok:'[V] 全>0→正定',no:'[x] 特征值全正=正定'},
+    m7:{ok:'[V] k^n|A|',no:'[x] |kA|=k^n|A|'},
+    m8:{ok:'[V] B列是Ax=0解',no:'[x] r(A)+r(B)≤n'},
+    m9:{ok:'[V] 不等实根',no:'[x] Δ>0→C1e^{r1x}+C2e^{r2x}'},
+    m10:{ok:'[V] −1/6',no:'[x] sinx=x−x³/6...原式=−1/6'}
+  }
+};
+
+// ── State ──
+let curView = 'mindmap', curCh = 0;
+
+// ── View Switching ──
+function switchView(v) {
+  curView = v;
+  document.querySelectorAll('.top-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(d => d.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if (v === 'formula') renderFormulaSearch();
+  if (v === 'chapters') { buildSidebar(); renderChapter(); }
+}
+document.querySelectorAll('.top-nav button').forEach(b => {
+  b.addEventListener('click', () => switchView(b.dataset.view));
+});
+
+// ═══════════ MIND MAP ═══════════
+function buildMindMap() {
+  const svg = document.getElementById('mmSvg');
+  const W = 1200, H = 780;
+
+  // Node definitions
+  const nodes = [
+    // Root
+    {id:'root', x:600, y:390, w:160, h:44, text:'考研数学二', color:'#fbbf24', textColor:'#1e293b', size:'lg'},
+    // Branch headers
+    {id:'gaoshu', x:270, y:120, w:130, h:38, text:'高等数学', color:'#38bdf8', textColor:'#0a0f1e', size:'md'},
+    {id:'xiandai', x:800, y:120, w:130, h:38, text:'线性代数', color:'#a78bfa', textColor:'#0a0f1e', size:'md'},
+    // 高数 chapters (left side)
+    {id:'ch1', x:100, y:250, w:155, h:36, text:'Ch1 函数极限连续', color:'#0ea5e9', textColor:'#fff', size:'sm'},
+    {id:'ch2', x:100, y:320, w:155, h:36, text:'Ch2 一元微分学', color:'#0ea5e9', textColor:'#fff', size:'sm'},
+    {id:'ch3', x:100, y:390, w:155, h:36, text:'Ch3 一元积分学', color:'#0ea5e9', textColor:'#fff', size:'sm'},
+    {id:'ch4', x:100, y:460, w:155, h:36, text:'Ch4 多元微积分', color:'#0ea5e9', textColor:'#fff', size:'sm'},
+    {id:'ch5', x:100, y:530, w:155, h:36, text:'Ch5 常微分方程', color:'#0ea5e9', textColor:'#fff', size:'sm'},
+    // 线代 chapters (right side)
+    {id:'ch6', x:870, y:230, w:155, h:36, text:'Ch6 行列式', color:'#8b5cf6', textColor:'#fff', size:'sm'},
+    {id:'ch7', x:870, y:295, w:155, h:36, text:'Ch7 矩阵', color:'#8b5cf6', textColor:'#fff', size:'sm'},
+    {id:'ch8', x:870, y:360, w:155, h:36, text:'Ch8 向量', color:'#8b5cf6', textColor:'#fff', size:'sm'},
+    {id:'ch9', x:870, y:425, w:155, h:36, text:'Ch9 线性方程组', color:'#8b5cf6', textColor:'#fff', size:'sm'},
+    {id:'ch10', x:870, y:490, w:160, h:36, text:'Ch10 特征值特征向量', color:'#8b5cf6', textColor:'#fff', size:'sm'},
+    {id:'ch11', x:870, y:555, w:155, h:36, text:'Ch11 二次型', color:'#8b5cf6', textColor:'#fff', size:'sm'},
+    // Key topics
+    {id:'kt1', x:50, y:620, w:100, h:28, text:'极限·连续', color:'#334155', textColor:'#e2e8f0', size:'xs'},
+    {id:'kt2', x:180, y:620, w:100, h:28, text:'导数·中值定理', color:'#334155', textColor:'#e2e8f0', size:'xs'},
+    {id:'kt3', x:310, y:620, w:100, h:28, text:'积分·应用', color:'#334155', textColor:'#e2e8f0', size:'xs'},
+    {id:'kt4', x:750, y:620, w:100, h:28, text:'矩阵·行列式', color:'#334155', textColor:'#e2e8f0', size:'xs'},
+    {id:'kt5', x:880, y:620, w:110, h:28, text:'特征值·二次型', color:'#334155', textColor:'#e2e8f0', size:'xs'},
+    {id:'kt6', x:1020, y:620, w:90, h:28, text:'方程组·向量', color:'#334155', textColor:'#e2e8f0', size:'xs'},
+  ];
+
+  // Edges (parent -> child)
+  const edges = [
+    ['root','gaoshu'], ['root','xiandai'],
+    ['gaoshu','ch1'], ['gaoshu','ch2'], ['gaoshu','ch3'], ['gaoshu','ch4'], ['gaoshu','ch5'],
+    ['xiandai','ch6'], ['xiandai','ch7'], ['xiandai','ch8'], ['xiandai','ch9'], ['xiandai','ch10'], ['xiandai','ch11'],
+    ['ch1','kt1'], ['ch2','kt2'], ['ch3','kt3'], ['ch6','kt4'], ['ch10','kt5'], ['ch11','kt5'], ['ch9','kt6'], ['ch8','kt6'],
+  ];
+
+  function getNode(id) { return nodes.find(n => n.id === id); }
+
+  function drawCurve(from, to) {
+    const f = getNode(from), t = getNode(to);
+    const x1 = f.x + f.w/2, y1 = f.y + f.h;
+    const x2 = t.x + t.w/2, y2 = t.y;
+    const cy1 = y1 + (y2 - y1) * 0.4;
+    const cy2 = y2 - (y2 - y1) * 0.4;
+    return `<path d="M${x1},${y1} C${x1},${cy1} ${x2},${cy2} ${x2},${y2}" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" fill="none"/>`;
+  }
+
+  function drawNode(n) {
+    const rx = n.size === 'lg' ? 22 : n.size === 'md' ? 16 : n.size === 'xs' ? 10 : 14;
+    const fs = n.size === 'lg' ? 17 : n.size === 'md' ? 14 : n.size === 'xs' ? 10 : 12;
+    const fw = n.size === 'lg' ? '800' : n.size === 'md' ? '700' : n.size === 'xs' ? '500' : '600';
+    return `<g class="node-group" data-ch="${n.id}" style="cursor:pointer">
+      <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${n.color}" class="node-rect" opacity="0.92"/>
+      <text x="${n.x + n.w/2}" y="${n.y + n.h/2 + 1}" text-anchor="middle" dominant-baseline="central" fill="${n.textColor}" font-size="${fs}" font-weight="${fw}">${n.text}</text>
+    </g>`;
+  }
+
+  let html = '<defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  html += '<rect width="1200" height="780" fill="transparent"/>';
+
+  // Draw edges
+  edges.forEach(([f, t]) => { html += drawCurve(f, t); });
+
+  // Draw nodes
+  nodes.forEach(n => { html += drawNode(n); });
+
+  // Connecting lines from root to branches
+  const root = getNode('root');
+  const gs = getNode('gaoshu'), xd = getNode('xiandai');
+  html += `<line x1="${root.x}" y1="${root.y}" x2="${gs.x+gs.w/2}" y2="${gs.y+gs.h/2}" stroke="rgba(56,189,248,0.4)" stroke-width="2"/>`;
+  html += `<line x1="${root.x+root.w}" y1="${root.y+root.h/2}" x2="${xd.x+xd.w/2}" y2="${xd.y+xd.h/2}" stroke="rgba(167,139,250,0.4)" stroke-width="2"/>`;
+
+  // Kapitza label
+  html += `<text x="${root.x + root.w/2}" y="${root.y + root.h/2 + 2}" text-anchor="middle" dominant-baseline="central" fill="${getNode('root').textColor}" font-size="17" font-weight="800">${getNode('root').text}</text>`;
+  // Remove root from nodes list draw (already drawn above inline)
+
+  svg.innerHTML = html;
+
+  // Click handlers
+  svg.querySelectorAll('.node-group').forEach(g => {
+    g.addEventListener('click', function() {
+      const cid = this.dataset.ch;
+      // Map ch IDs to chapter indices
+      const chMap = {ch1:0,ch2:1,ch3:2,ch4:3,ch5:4,ch6:5,ch7:6,ch8:7,ch9:8,ch10:9,ch11:10};
+      if (chMap[cid] !== undefined) {
+        curCh = chMap[cid];
+        switchView('chapters');
+      }
+    });
+  });
+}
+
+// ═══════════ FORMULA SEARCH ═══════════
+function renderFormulaSearch(filter='', catFilter='all') {
+  const grid = document.getElementById('formulaGrid');
+  const count = document.getElementById('resultsCount');
+
+  // Build filter chips
+  const allCats = ['all', ...new Set(FORMULA_DB.map(f => f.cat))];
+  let chipsHTML = allCats.map(c =>
+    `<span class="filter-chip${catFilter===c?' active':''}" data-cat="${c}">${c==='all'?'全部':c}</span>`
+  ).join('');
+  document.getElementById('filterChips').innerHTML = chipsHTML;
+
+  // Filter
+  const q = filter.toLowerCase();
+  let results = FORMULA_DB.filter(f => {
+    const matchSearch = !q || f.name.toLowerCase().includes(q) || f.formula.toLowerCase().includes(q) || f.note.toLowerCase().includes(q) || CH.chNames[f.chapter-1].includes(q);
+    const matchCat = catFilter === 'all' || f.cat === catFilter;
+    return matchSearch && matchCat;
+  });
+
+  count.textContent = `找到 ${results.length} 个公式`;
+
+  if (results.length === 0) {
+    grid.innerHTML = '<div class="no-results">未找到匹配的公式，请尝试其他关键词</div>';
+    return;
+  }
+
+  grid.innerHTML = results.map(f => `
+    <div class="formula-item">
+      <div class="fi-header">
+        <span class="fi-name">${f.name}</span>
+        <span class="fi-chapter">Ch${f.chapter} ${CH.chNames[f.chapter-1]}</span>
+      </div>
+      <div class="fi-formula">${f.formula}</div>
+      <div class="fi-note">${f.note}</div>
+    </div>
+  `).join('');
+
+  // Click on formula item to navigate to chapter
+  grid.querySelectorAll('.formula-item').forEach((item, i) => {
+    item.addEventListener('click', () => {
+      curCh = results[i].chapter - 1;
+      switchView('chapters');
+    });
+    item.style.cursor = 'pointer';
+    item.title = '点击跳转到对应章节';
+  });
+}
+
+// Filter chip click handlers
+document.getElementById('filterChips').addEventListener('click', function(e) {
+  if (e.target.classList.contains('filter-chip')) {
+    const cat = e.target.dataset.cat;
+    renderFormulaSearch(document.getElementById('searchInput').value, cat);
+  }
+});
+
+// Search input
+document.getElementById('searchInput').addEventListener('input', function() {
+  renderFormulaSearch(this.value, document.querySelector('.filter-chip.active')?.dataset?.cat || 'all');
+});
+
+// ═══════════ CHAPTER VIEW ═══════════
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  let h = '<div class="sidebar-section">高等数学</div><nav class="sidebar-nav">';
+  for (let i = 0; i < 5; i++) {
+    h += `<a href="#" data-ch="${i}" class="${curCh===i?'active':''}"><span class="dot"></span>${CH.chNames[i]}</a>`;
+  }
+  h += '</nav><div class="sidebar-section" style="margin-top:4px">线性代数</div><nav class="sidebar-nav">';
+  for (let i = 5; i < 11; i++) {
+    h += `<a href="#" data-ch="${i}" class="${curCh===i?'active':''}"><span class="dot"></span>${CH.chNames[i]}</a>`;
+  }
+  h += '</nav>';
+  sb.innerHTML = h;
+
+  sb.querySelectorAll('.sidebar-nav a').forEach(l => {
+    l.addEventListener('click', function(e) {
+      e.preventDefault();
+      curCh = parseInt(this.dataset.ch);
+      renderChapter();
+      buildSidebar();
+    });
+  });
+}
+
+function getTpl(c) {
+  const el = document.getElementById('tpl-math-ch' + (c + 1));
+  return el ? el.textContent : '';
+}
+
+function quizHTML() {
+  let r = '<div class="quiz-block"><h4>综合自测</h4>', i = 0;
+  const qs = [
+    ['m1','lim(x→0) sinx/x=?',['0','1','∞']],
+    ['m2','f\'(x₀)=0,f\'\'(x₀)>0→?',['极大','极小','拐点']],
+    ['m3','∫₁^∞1/x^p收敛条件？',['p>1','p<1','p=1']],
+    ['m4','y\'\'−3y\'+2y=0通解？',['C₁eˣ+C₂e²ˣ','(C₁+C₂x)eˣ','eˣ(C₁cosx+C₂sinx)']],
+    ['m5','r(A)=2,n=5,基础解系含几个？',['2','3','5']],
+    ['m6','特征值全>0→二次型？',['正定','负定','不定']],
+    ['m7','|kA|=?',['k|A|','kⁿ|A|','|k||A|']],
+    ['m8','AB=0,则r(A)+r(B)___n',['=','≤','≥']],
+    ['m9','Δ>0时二阶通解？',['C₁e^{r₁x}+C₂e^{r₂x}','(C₁+C₂x)e^{rx}','e^{αx}(C₁cosβx+C₂sinβx)']],
+    ['m10','lim(x→0)(sinx−x)/x³=?',['0','−1/6','−1/3']]
+  ];
+  qs.forEach(qq => {
+    r += `<div class="quiz-q" data-q="${qq[0]}"><div class="q-text">${++i}. ${qq[1]}</div><div class="quiz-opts">`;
+    qq[2].forEach((o, j) => { r += `<span class="quiz-opt" data-a="${j}">${o}</span>`; });
+    r += `</div><div class="quiz-feedback" data-fb="${qq[0]}"></div></div>`;
+  });
+  return r + '</div>';
+}
+
+function renderChapter() {
+  const mc = document.getElementById('mainContent');
+  mc.innerHTML = `<h2 style="margin-bottom:20px">${CH.chNames[curCh]}</h2>${getTpl(curCh)}${quizHTML()}`;
+  bindCollapsible();
+  bindQuiz();
+}
+
+function bindCollapsible() {
+  document.querySelectorAll('.collapsible').forEach(b => {
+    b.addEventListener('click', function() {
+      this.classList.toggle('open');
+      this.nextElementSibling.classList.toggle('open');
+    });
+  });
+}
+
+function bindQuiz() {
+  document.querySelectorAll('.quiz-opt').forEach(o => {
+    o.addEventListener('click', function() {
+      const qd = this.closest('.quiz-q'), qk = qd.dataset.q;
+      if (qd.dataset.answered === 'true') return;
+      qd.dataset.answered = 'true';
+      const ch = parseInt(this.dataset.a), cr = CH.quizAnswers[qk];
+      const fb = qd.querySelector('.quiz-feedback'), ex = CH.quizExplanations[qk];
+      qd.querySelectorAll('.quiz-opt').forEach(oo => {
+        const a = parseInt(oo.dataset.a);
+        if (a === cr) oo.classList.add('correct');
+        else if (a === ch && ch !== cr) oo.classList.add('wrong');
+        oo.style.pointerEvents = 'none';
+      });
+      fb.classList.add('show');
+      if (ch === cr) { fb.classList.add('ok'); fb.innerHTML = ex.ok; }
+      else { fb.classList.add('no'); fb.innerHTML = ex.no; }
+    });
+  });
+}
+
+// ═══════════ INIT ═══════════
+buildMindMap();
+buildSidebar();
+renderChapter();
+</script>
+</body>
+</html>
